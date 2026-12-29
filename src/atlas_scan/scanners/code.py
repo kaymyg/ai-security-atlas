@@ -1,8 +1,12 @@
 # atlas: ignore-file  (this file defines the rules, so it contains the patterns it looks for)
 """Vibe-code flaws: insecure patterns AI coding assistants commonly produce.
 
-Problem area 1. These are deliberately simple, explainable regex rules. They
-are a safety net for AI-generated code, not a replacement for a full SAST tool.
+Problem area 1. These are deliberately simple, explainable rules. They are a
+safety net for AI-generated code, not a replacement for a full SAST tool.
+
+Python files are parsed and analysed by ``pyflow.py``, which follows values
+through each function. The regex rules below cover every other language, the
+Python checks that don't need data flow, and Python files that don't parse.
 """
 
 from __future__ import annotations
@@ -11,7 +15,7 @@ import re
 from typing import Iterable
 
 from ..models import Finding, Rule, Severity, SourceFile
-from . import PatternRule, Scanner
+from . import PatternRule, Scanner, pyflow
 
 C = "vibe-code"
 PY = {".py"}
@@ -127,15 +131,29 @@ _rules: list[PatternRule] = [
       CODE, in_comments=True),
 ]
 
+_BY_ID = {r.rule.id: r.rule for r in _rules}
+
 
 class VibeCodeScanner(Scanner):
     name = "vibe-code"
     category = C
-    rules = list({r.rule.id: r.rule for r in _rules}.values())
+    rules = list(_BY_ID.values())
 
     def applies(self, src: SourceFile) -> bool:
         return True
 
     def scan(self, src: SourceFile) -> Iterable[Finding]:
+        parsed = pyflow.analyse(src.text) if src.suffix in PY else None
+        if parsed is None:  # not Python, or not parseable: regexes only
+            for rule in _rules:
+                yield from rule.matches(src)
+            return
+
+        hits, prose = parsed
+        for h in hits:
+            yield Finding(rule=_BY_ID[h.rule_id], path=src.path, line=h.line, column=h.column,
+                          snippet=src.snippet(h.line), message=h.message,
+                          extra={"source_line": h.source_line} if h.source_line else {})
         for rule in _rules:
-            yield from rule.matches(src)
+            if rule.rule.id not in pyflow.RULE_IDS:
+                yield from (f for f in rule.matches(src) if f.line not in prose)

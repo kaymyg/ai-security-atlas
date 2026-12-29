@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Python data-flow analysis
+Python files are now parsed and values followed through each function (`src/atlas_scan/scanners/pyflow.py`), instead of matching one line at a time. Scanned code is still never run, and there are still no dependencies.
+
+- **Catches what was missed:** SQL, shell commands, file paths and URLs built in one place and used in another; model output stored in a variable before `exec()`; user data in a `{"role": "system"}` message; `bash -c` with a built string; route parameters used as file paths; import aliases such as `from os import system as run`.
+- **Stops flagging safe code:** f-strings that only insert constants, `?` placeholders, numbers or quoted identifiers; values checked against an allow-list; psycopg `sql.SQL().format()`; `pickle.loads(pickle.dumps(x))`; `skip_verify=False`; methods that happen to be named `eval`; code shown in docstrings.
+- **Says why:** messages name the origin, e.g. "Data from the web request (line 29) is used as a file path". JSON output adds `extra.source_line`.
+- **Benchmark:** precision and recall 94% to 96%. All nine known misses and false alarms in the Python data-flow rules are fixed (12 to 8 false alarms, 13 to 8 misses overall), and a new case file adds 27 labels, several taken from real projects.
+- **Real projects:** on 20 open source repositories (about 25,500 Python files), code-pattern alarms in Python files fell from 1,052 to 546, while more real holes were found in the deliberately vulnerable apps among them.
+- **Changed:** `exec()` on model output held in a variable is reported as VIBE001 (critical) instead of VIBE010 (high), and `jwt.decode(..., verify=False)` as VIBE051 instead of VIBE016. Update any `atlas: ignore[...]` comments that name the old rule.
+- **Cost:** scanning Python takes roughly twice as long, a few milliseconds per file.
+
 ### Added
 - **Hugging Face web demo** (`huggingface/space/`): paste code or upload files and get a scan report in the browser. Input is only scanned, never executed; file names are sanitised, sizes are capped, nothing is stored, and echoed text is escaped.
 - **Benchmark dataset** for Hugging Face: one row per labelled case (365 rows) with ground truth and the scanner's result. Rows use placeholders instead of key-shaped strings or invisible characters.

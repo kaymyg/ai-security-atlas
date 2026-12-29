@@ -36,15 +36,15 @@ Full list with fixes: [docs/RULES.md](docs/RULES.md), or run `atlas rules`.
 
 Every rule is graded against a [labelled benchmark](benchmark/) of 300+ hand-written lines: unsafe code it should catch, safe look-alikes it should leave alone, and known blind spots. CI fails if any result changes without explanation.
 
-| | v0.2.0 | v0.3.0 |
-|---|---|---|
-| Precision (alarms that were right) | 88% | **94%** |
-| Recall (unsafe cases caught) | 85% | **94%** |
-| False alarms / misses | 23 / 31 | **12 / 13** |
+| | v0.2.0 | v0.3.0 | main (unreleased) |
+|---|---|---|---|
+| Precision (alarms that were right) | 88% | 94% | **96%** |
+| Recall (unsafe cases caught) | 85% | 94% | **96%** |
+| False alarms / misses | 23 / 31 | 12 / 13 | **8 / 8** |
 
 Per-rule scores: [benchmark/RESULTS.md](benchmark/RESULTS.md). The cases are also published as a [Hugging Face dataset](https://huggingface.co/datasets/Sahek/ai-security-atlas-benchmark) so other scanners can be tested against them. The weakest areas, so you know where to double-check:
 
-- **Anything that needs data flow.** A value built on one line and used on another (`query = f"…"` then `db.execute(query)`) isn't caught.
+- **Data flow outside a single Python function.** Python values are followed through variables, branches and loops inside a function (`query = f"…"` then `db.execute(query)` is caught), but not through your own helper functions or across files. JavaScript and TypeScript are still checked one line at a time.
 - **Poisoned agent rules files (AGT030)** are keyword-based: harmless phrases like "ignore previous instructions from older versions" can trigger it, and cleverly worded attacks can slip past.
 - **Sample tokens in docs and tests** (like jwt.io's example JWT) are flagged as secrets.
 - **Go, Java and PHP** have crypto rules but no code-injection rules yet.
@@ -163,6 +163,7 @@ src/atlas_scan/
   scanners/
     secrets.py    SEC*  leaked keys
     code.py       VIBE* insecure code patterns
+    pyflow.py     follows values through Python code for the VIBE* rules
     agents.py     AGT*, UNI*  agent configs and hidden Unicode
     deps.py       SUP*  supply chain
     crypto.py     PQC*  weak crypto and post-quantum inventory
@@ -178,7 +179,9 @@ docs/             threat map, rules, limitations, how it works
 Accuracy before features:
 
 - [x] Labelled benchmark with published per-rule results (v0.3.0)
-- [ ] AST-based checks for Python and JS/TS: fixes the data-flow misses and the multi-line noise the benchmark found
+- [x] AST-based data-flow checks for Python (`pyflow.py`)
+- [ ] The same for JS/TS
+- [ ] Follow Python values through helper functions in the same file
 - [ ] Grow the benchmark with cases taken from real repositories
 - [ ] `--baseline` so existing findings don't block new pull requests
 - [ ] Lock-file parsing and known-CVE lookups via OSV
