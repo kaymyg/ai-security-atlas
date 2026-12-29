@@ -24,7 +24,7 @@ def deserialise(request, stream, body):
     cfg = yaml.load(stream, Loader=yaml.FullLoader)  # expect[VIBE015] FullLoader is not a safe loader
     cfg = yaml.load(stream, Loader=yaml.SafeLoader)  # safe[VIBE015]
     cfg = yaml.safe_load(stream)  # safe[VIBE015]
-    cfg = yaml.load(  # noisy[VIBE015] safe loader on the next line
+    cfg = yaml.load(  # safe[VIBE015] safe loader on the next line
         stream, Loader=yaml.SafeLoader)
     data = json.loads(body)  # safe[VIBE014]
     return obj, cfg, data

@@ -40,6 +40,7 @@ One idea holds it together: **a scanner turns a file into a list of `Finding`s.*
 | File | Technique worth learning |
 |---|---|
 | `code.py` | `PatternRule`: a regex plus file types plus an `unless` regex for safe variants (`yaml.load(..., Loader=SafeLoader)` is fine) |
+| `pyflow.py` | **Data flow** on Python's own syntax tree (`ast`): each expression becomes a small `Value` (where it came from, what it's unsafe for), and variables remember theirs until they reach something dangerous. Start with the docstring at the top |
 | `secrets.py` | Shannon **entropy**: random keys look "busier" than words. `entropy("password123")` ≈ 3.3, a real key ≈ 4.5+. Also *masking* so reports never leak what they find |
 | `deps.py` | **Edit distance** (Damerau-Levenshtein) for typosquats; parsing three manifest formats; an injectable `fetch` function so tests never touch the network |
 | `agents.py` | Parsing JSON configs as data instead of regex; decoding invisible Unicode tag characters (`chr(ord(c) - 0xE0000)`) |

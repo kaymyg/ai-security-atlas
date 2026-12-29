@@ -27,10 +27,10 @@ def paths_and_fetches(request, UPLOAD_DIR, API_URL, safe_join, secure_filename, 
     open(os.path.join(UPLOAD_DIR, request.files["f"].filename))  # expect[VIBE018]
     open(safe_join(UPLOAD_DIR, secure_filename(name)))  # safe[VIBE018]
     filename = request.args["f"]
-    open(filename)  # miss[VIBE018] tainted value from the line above
+    open(filename)  # expect[VIBE018] tainted value from the line above
     requests.get(request.args["url"])  # expect[VIBE019]
     httpx.get(request.json["webhook"])  # expect[VIBE019]
-    requests.get(API_URL, params={"q": request.args["q"]})  # noisy[VIBE019] fixed host, user data only in params
+    requests.get(API_URL, params={"q": request.args["q"]})  # safe[VIBE019] fixed host, user data only in params
     requests.get(f"{API_URL}/health", timeout=5)  # safe[VIBE019]
 
 

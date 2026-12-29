@@ -4,15 +4,17 @@ What `atlas` can and can't see, so you can decide how much to rely on it. Short 
 
 ## How the scanner works (and why that limits it)
 
-Every rule is a readable pattern match on one file at a time, plus JSON parsing for config files. That makes it fast, dependency-free and easy to audit, but it means:
+Most rules are readable pattern matches on one file at a time, plus JSON parsing for config files. Python is the exception: VIBE001 to VIBE003 and VIBE010 to VIBE019 parse the code and follow values inside each function. That keeps it fast, dependency-free and easy to audit, but it means:
 
-- **No data-flow analysis.** It sees `cursor.execute(f"... {uid}")` but can't tell whether `uid` came from a user or a constant. It will miss injection that passes through helper functions, ORMs or other files.
+- **Data flow in Python only, one function at a time.** It follows a value through variables, `+=`, branches, loops and lists, and recognises common cleaning (`int()`, `shlex.quote()`, identifier quoting, `secure_filename()`, allow-list checks). It doesn't follow values into your own helper functions, through object attributes set in another method, or across files, so SQL already escaped by a helper can be flagged and injection hidden inside one can be missed.
+- **Names are trusted.** An `ALL_CAPS` name is assumed to be a constant, a function called `sanitize_...` or `validate_url` is assumed to do its job, and `quote_name(...)` is assumed to quote.
+- **SQL built from settings is flagged too.** `f"SELECT * FROM {self.table_name}"` is reported because the scanner can't see who sets `table_name`. When the value clearly comes from a web request, the message says so; look at those first.
 - **No context.** A safe `eval` on a hard-coded constant inside a test may still be flagged; an unsafe one written in an unusual style may be missed.
-- **One line at a time.** A call split across lines is judged by its first line, e.g. `yaml.load(` with `Loader=SafeLoader` on the next line is still flagged.
+- **One line at a time outside Python.** In other languages a call split across lines is judged by its first line. Python files that don't parse (Python 2, templates) fall back to the same line patterns.
 - **Comments.** Code rules skip lines that are entirely comments. Text in a *trailing* comment is still read, and crypto and agent rules read comments too.
 - **A clean scan proves nothing.** It means none of these patterns matched, not that the code is secure.
 
-Per-rule accuracy is measured by the [benchmark](../benchmark/RESULTS.md) (overall 94% precision and 94% recall on deliberately tricky cases). Every known miss and false alarm is a labelled case there, so you can see exactly what slips through. The numbers describe those cases, not every codebase.
+Per-rule accuracy is measured by the [benchmark](../benchmark/RESULTS.md) (overall 96% precision and 96% recall on deliberately tricky cases). Every known miss and false alarm is a labelled case there, so you can see exactly what slips through. The numbers describe those cases, not every codebase.
 
 ## Coverage by language and file type
 

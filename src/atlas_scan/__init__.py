@@ -1,3 +1,3 @@
 """AI Security Atlas: one scanner for AI-era code risks."""
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
