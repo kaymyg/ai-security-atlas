@@ -9,7 +9,7 @@
   - `jwt.decode(..., verify=False)`: `VIBE016` is now `VIBE051`.
 - **Some findings are gone on purpose.** Safe code that used to be flagged is now left alone. The scanner trusts some names when deciding this: `ALL_CAPS` names are assumed constant, and functions called `sanitize_...` or `validate_url` are assumed to work. If yours don't, the scanner won't tell you.
 - **A clean scan still doesn't prove code is safe.** Values aren't followed through helper functions or across files. See [known limitations](docs/KNOWN_LIMITATIONS.md).
-- **v0.3.0 was never published as a tag**, so the install command and Action reference in earlier READMEs didn't work. Use v0.4.0.
+- **There is no v0.3.0 tag**, so the install command and Action reference in the earlier README don't work. Use v0.4.0.
 
 ### Data-flow analysis
 Python files are now parsed and values followed through each function (`src/atlas_scan/scanners/pyflow.py`), instead of matching one line at a time. Scanned code is still never run, and there are still no dependencies.
@@ -23,7 +23,7 @@ Python files are now parsed and values followed through each function (`src/atla
 
 ### Added
 - **Hugging Face web demo** (`huggingface/space/`): paste code or upload files and get a scan report in the browser. Input is only scanned, never executed; file names are sanitised, sizes are capped, nothing is stored, and echoed text is escaped.
-- **Benchmark dataset** for Hugging Face: one row per labelled case (365 rows) with ground truth and the scanner's result. Rows use placeholders instead of key-shaped strings or invisible characters.
+- **Benchmark dataset** for Hugging Face: one row per labelled case (391 rows) with ground truth and the scanner's result. Rows use placeholders instead of key-shaped strings or invisible characters.
 - `.github/workflows/huggingface.yml` publishes both on every push to `main` once an `HF_TOKEN` secret is set (`docs/HUGGINGFACE.md`), and checks the benchmark first.
 - CI tests the web app with the same Gradio version the Space runs.
 
