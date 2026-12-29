@@ -1,8 +1,17 @@
 # Changelog
 
-## Unreleased
+## v0.4.0 (2026-12-29): Python data-flow analysis
 
-### Python data-flow analysis
+### Read this before upgrading
+- **Builds that passed can now fail.** The scanner finds Python problems it used to miss, and most of them are high or critical, the levels that fail a build by default. To see them first without failing anything, run `atlas scan . --fail-on never`.
+- **Two findings changed rule ID.** Ignore comments that name the old ID no longer silence them:
+  - `exec()` or `eval()` on model output held in a variable: `VIBE010` (high) is now `VIBE001` (critical).
+  - `jwt.decode(..., verify=False)`: `VIBE016` is now `VIBE051`.
+- **Some findings are gone on purpose.** Safe code that used to be flagged is now left alone. The scanner trusts some names when deciding this: `ALL_CAPS` names are assumed constant, and functions called `sanitize_...` or `validate_url` are assumed to work. If yours don't, the scanner won't tell you.
+- **A clean scan still doesn't prove code is safe.** Values aren't followed through helper functions or across files. See [known limitations](docs/KNOWN_LIMITATIONS.md).
+- **v0.3.0 was never published as a tag**, so the install command and Action reference in earlier READMEs didn't work. Use v0.4.0.
+
+### Data-flow analysis
 Python files are now parsed and values followed through each function (`src/atlas_scan/scanners/pyflow.py`), instead of matching one line at a time. Scanned code is still never run, and there are still no dependencies.
 
 - **Catches what was missed:** SQL, shell commands, file paths and URLs built in one place and used in another; model output stored in a variable before `exec()`; user data in a `{"role": "system"}` message; `bash -c` with a built string; route parameters used as file paths; import aliases such as `from os import system as run`.
@@ -10,7 +19,6 @@ Python files are now parsed and values followed through each function (`src/atla
 - **Says why:** messages name the origin, e.g. "Data from the web request (line 29) is used as a file path". JSON output adds `extra.source_line`.
 - **Benchmark:** precision and recall 94% to 96%. All nine known misses and false alarms in the Python data-flow rules are fixed (12 to 8 false alarms, 13 to 8 misses overall), and a new case file adds 27 labels, several taken from real projects.
 - **Real projects:** on 20 open source repositories (about 25,500 Python files), code-pattern alarms in Python files fell from 1,052 to 546, while more real holes were found in the deliberately vulnerable apps among them.
-- **Changed:** `exec()` on model output held in a variable is reported as VIBE001 (critical) instead of VIBE010 (high), and `jwt.decode(..., verify=False)` as VIBE051 instead of VIBE016. Update any `atlas: ignore[...]` comments that name the old rule.
 - **Cost:** scanning Python takes roughly twice as long, a few milliseconds per file.
 
 ### Added

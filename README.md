@@ -36,7 +36,7 @@ Full list with fixes: [docs/RULES.md](docs/RULES.md), or run `atlas rules`.
 
 Every rule is graded against a [labelled benchmark](benchmark/) of 300+ hand-written lines: unsafe code it should catch, safe look-alikes it should leave alone, and known blind spots. CI fails if any result changes without explanation.
 
-| | v0.2.0 | v0.3.0 | main (unreleased) |
+| | v0.2.0 | v0.3.0 | v0.4.0 |
 |---|---|---|---|
 | Precision (alarms that were right) | 88% | 94% | **96%** |
 | Recall (unsafe cases caught) | 85% | 94% | **96%** |
@@ -51,12 +51,18 @@ Per-rule scores: [benchmark/RESULTS.md](benchmark/RESULTS.md). The cases are als
 
 These numbers come from deliberately tricky cases, not from real-world repositories, so treat them as a rule-by-rule guide rather than a promise.
 
+> [!WARNING]
+> **A clean scan doesn't mean your code is safe.** It means none of these rules matched. Python values are followed inside one function only, not through helper functions or across files, and other languages are checked one line at a time. Don't use this as your only security check. See [known limitations](docs/KNOWN_LIMITATIONS.md).
+
+> [!IMPORTANT]
+> **Upgrading to v0.4.0?** Builds that passed before can start failing, because the scanner now finds problems it used to miss. Two findings also changed rule ID, so some `atlas: ignore[...]` comments need updating. See the [upgrade notes](CHANGELOG.md#read-this-before-upgrading).
+
 ## Quick start
 
 Needs Python 3.10 or newer. No other dependencies.
 
 ```bash
-pip install git+https://github.com/kaymyg/ai-security-atlas@v0.3.0
+pip install git+https://github.com/kaymyg/ai-security-atlas@v0.4.0
 atlas scan .
 ```
 
@@ -118,7 +124,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
-      - uses: kaymyg/ai-security-atlas@v0.3.0   # for production, pin the tag's commit SHA instead
+      - uses: kaymyg/ai-security-atlas@v0.4.0   # for production, pin the tag's commit SHA instead
         with:
           fail-on: high
           online: true
@@ -139,7 +145,7 @@ jobs:
 
 Every input is validated and passed to the scanner as a separate argument; nothing is pasted into the shell. The Action's own dependencies are pinned to commit SHAs and kept current by Dependabot.
 
-**Pinning this Action to a SHA:** find the commit for a release with `git ls-remote https://github.com/kaymyg/ai-security-atlas refs/tags/v0.3.0`, then use `kaymyg/ai-security-atlas@<sha>  # v0.3.0`.
+**Pinning this Action to a SHA:** find the commit for a release with `git ls-remote https://github.com/kaymyg/ai-security-atlas refs/tags/v0.4.0`, then use `kaymyg/ai-security-atlas@<sha>  # v0.4.0`.
 
 ## Silencing findings
 
